@@ -176,12 +176,17 @@ SyncTeX                                                    *pdf.nvim-synctex*
 As in Overleaf, a double-click goes between a PDF made by TeX and its source,
 both ways, when TeX wrote its SyncTeX (`-synctex=1`, `latexmk -synctex=1`):
 
-- On the page (not on a highlight): the source opens at that line, in the
+- On the page (not on a highlight): the source opens at that word, in the
   window already showing that file, else the one you were in before, else a
-  split beside the PDF. The line lights up a moment.
-- In a .tex file: the PDF in this tab moves its cursor to where that text is
-  (CTRL-O there goes back), and that line lights up there a moment. The
-  word is still selected, as a double-click does.
+  split beside the PDF. The word lights up a moment.
+- In a .tex file: the PDF in this tab moves its cursor to that word (CTRL-O
+  there goes back), and it lights up there a moment. The word is still
+  selected, as a double-click does.
+
+SyncTeX knows only lines: the word is found in them by the words around it,
+the source's lined up with the page's. Comments, commands and the arguments
+of those TeX does not print (`synctex.unprinted`: \cite, \ref, \label, ...)
+are left out of the source's. Where no words line up, the line lights up.
 
 The `synctex` command (TeX Live's) reads the `.synctex.gz`, found next to
 the PDF or in a build directory beside it (`synctex.dirs`):
@@ -190,7 +195,9 @@ the PDF or in a build directory beside it (`synctex.dirs`):
     cmd = 'synctex',
     dirs = { '.', 'build', 'out', '_build' },
     sources = { tex = true, plaintex = true, context = true }, -- filetypes
-    flash = 'IncSearch', flash_ms = 600, -- the line lit, both sides
+    flash = 'IncSearch', flash_ms = 600, -- the word lit, both sides
+    unprinted = { 'cite', 'ref', 'label', ... }, -- commands whose
+                          -- arguments are not on the page
   },
 <
 ==============================================================================

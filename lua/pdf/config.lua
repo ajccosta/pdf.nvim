@@ -49,8 +49,15 @@ return {
     cmd = 'synctex',
     dirs = { '.', 'build', 'out', '_build' }, -- where, from the PDF's directory, its .synctex.gz is
     sources = { tex = true, plaintex = true, context = true }, -- the filetypes a double click shows in the PDF
-    flash = 'IncSearch', -- the source line found lights up a moment in this
+    flash = 'IncSearch', -- the word found (else its line) lights up a moment in this
     flash_ms = 600,
+    -- the commands whose arguments TeX does not print, left out when the
+    -- source's words are lined up with the page's to find a word
+    unprinted = {
+      'cite', 'citep', 'citet', 'citeauthor', 'ref', 'eqref', 'cref', 'Cref', 'autoref', 'pageref', 'label',
+      'input', 'include', 'includegraphics', 'url', 'begin', 'end', 'usepackage', 'bibliography',
+      'bibliographystyle', 'hypersetup', 'vspace', 'hspace',
+    },
   },
   colors = {
     yellow = '#ffe873', orange = '#fab387', red = '#f38ba8', pink = '#f5c2e7',
