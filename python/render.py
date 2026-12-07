@@ -57,6 +57,15 @@
 # move: {"file", "page", "x", "y", "motion", ...}: where a text cursor goes;
 # see move.
 #
+# SyncTeX finds lines; these find a word in them, by the words around it
+# lining up (align), "words" a source's words in order, as TeX prints them:
+# word_box: {"file", "page", "words", "at", "boxes" [{"x0", "y0", "x1", "y1"}:
+# the lines SyncTeX has the source's in, in points]}: {"boxes": [{"page",
+# "x0", "y0", "x1", "y1"}]: words[at] on the page, a box per line it is on
+# (hyphenated), or null}.
+# word_at: {"file", "page", "x", "y", "words"}: {"at": which of words is the
+# page's word at (x, y), or null}.
+#
 # apply: {"file", "changes"}, each {"do": "add", "page", "x", "y", "content",
 # "color": "#rrggbb" (optional)} (with "select" as render takes it, a
 # highlight of that text, else a note),
@@ -68,6 +77,7 @@
 # too, a JSON file each (see keep), and a PDF opened without some of them (built
 # again, or deleted and made anew) has them put back (see put_back).
 import getpass
+import difflib
 import hashlib
 import json
 import os
@@ -952,6 +962,80 @@ def at(r):
     return dict(comment=describe(p, hits[-1]) if hits else None, link=link_at(r["file"], p, pt))
 
 
+def page_words(t):
+    """t's words in reading order, each (its letters and digits, casefolded,
+    as they compare; its characters, as t has them)."""
+    if not hasattr(t, "words"):
+        s, owner = t.flat()
+        t.words = [(m.group().casefold(), sorted({owner[i] for i in range(*m.span()) if owner[i] is not None}))
+                   for m in re.finditer(r"\w+", s)]
+    return t.words
+
+
+def compared(word):
+    return "".join(re.findall(r"\w", word)).casefold()
+
+
+def align(a, b, i):
+    """Which of b is a[i]: through the runs of words a and b share (difflib's),
+    as far into a gap in b as it is into a's when no run has it. None when
+    they share none."""
+    runs = [m for m in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks() if m.size]
+    if not runs:
+        return None
+    before = (0, 0)  # the ends of the last run before i: in a, in b
+    for m in runs:
+        if m.a <= i < m.a + m.size:
+            return m.b + i - m.a
+        if m.a > i:
+            gap_a, gap_b = m.a - before[0], m.b - before[1]
+            return min(len(b) - 1, before[1] + (i - before[0]) * gap_b // max(gap_a, 1))
+        before = (m.a + m.size, m.b + m.size)
+    return min(len(b) - 1, before[1] + i - before[0])
+
+
+def word_box(r):
+    mtime, doc = document(r["file"])
+    p = doc[int(r["page"])]
+    t = page_text(r["file"], mtime, p)
+    # the page's words in SyncTeX's lines, and in those just above and below,
+    # where the source's words around may be
+    near = []
+    for b in r["boxes"]:
+        h = b["y1"] - b["y0"]
+        near.append(fitz.Rect(b["x0"], b["y0"] - h, b["x1"], b["y1"] + h))
+    mine = [w for w in page_words(t)
+            if any(q.contains((t.chars[w[1][0]][1].tl + t.chars[w[1][0]][1].br) / 2) for q in near)]
+    j = align([compared(w) for w in r["words"]], [w[0] for w in mine], int(r["at"]))
+    if j is None:
+        return dict(boxes=None)
+    lines = {}
+    for k in mine[j][1]:
+        lines[t.chars[k][3]] = lines.get(t.chars[k][3], fitz.Rect()) | t.chars[k][0]
+    return dict(boxes=[dict(page=p.number, x0=b.x0, y0=b.y0, x1=b.x1, y1=b.y1) for b in lines.values()])
+
+
+CONTEXT = 12  # words each side of the one clicked that word_at lines up
+
+
+def word_at(r):
+    mtime, doc = document(r["file"])
+    p = doc[int(r["page"])]
+    t = page_text(r["file"], mtime, p)
+    words = page_words(t)
+    if not words:
+        return dict(at=None)
+    k = t.nearest(r)
+    c = t.chars[k][0]
+    if fitz.Point(float(r["x"]), float(r["y"])).distance_to(c) > 2 * (c.y1 - c.y0):
+        return dict(at=None)  # nowhere near text: a figure's
+    # the word with that character, else (a space) the one nearest it
+    j = min(range(len(words)), key=lambda n: 0 if words[n][1][0] <= k <= words[n][1][-1]
+            else min(abs(words[n][1][0] - k), abs(words[n][1][-1] - k)))
+    lo = max(0, j - CONTEXT)
+    return dict(at=align([w[0] for w in words[lo:j + CONTEXT + 1]], [compared(w) for w in r["words"]], j - lo))
+
+
 def find(doc, xref):
     for p in doc:
         for a in p.annots():
@@ -1249,7 +1333,8 @@ def put_back(file, mtime, doc):
         print(f"comments not put back: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
 
 
-ops = dict(render=render, comments=comments, at=at, apply=apply, undo=undo, move=move)
+ops = dict(render=render, comments=comments, at=at, apply=apply, undo=undo, move=move, word_box=word_box,
+           word_at=word_at)
 
 def requests():
     """Each request as it comes; once none has for a moment (not to hold up
