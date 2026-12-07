@@ -261,7 +261,9 @@ the PDF or in a build directory beside it (`synctex.dirs`):
     split_empty = true,   -- a split of a PDF's window starts empty
     smooth = true,        -- scroll by moving the page whole rows, drawing
                           -- only the rows that come in (beside another
-                          -- window too, which is drawn again)
+                          -- window too, which is drawn again; not in
+                          -- iTerm2 3.6.11 and older, which lose what it
+                          -- moves)
     glide = { scroll = 0.6, wheel = 0.6 },  -- and glide, by the kind of
                           -- step: each frame goes this share of the way
                           -- left; 1, or a kind not listed (half: CTRL-D,

@@ -325,9 +325,10 @@ end
 -- beside(win, sh): the other windows in the rows sh's image takes, which
 -- its rolls move too: to send again after. nil when its rows cannot roll:
 -- the image short of the window's height, a window over its comments, or
--- another window's page in its rows, which would move too.
+-- another window's page in its rows, which would move too, or a terminal
+-- that loses what rolls move.
 local function beside(win, sh)
-  if not (config.smooth and sh.full) or notes.covered(win) then
+  if not (config.smooth and sh.full and terminal.rolls()) or notes.covered(win) then
     return
   end
   local top, bottom, list = sh.box.row, sh.box.row + sh.box.h - 1, {}

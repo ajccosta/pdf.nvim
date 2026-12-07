@@ -112,6 +112,23 @@ T.protocols = {
   },
 }
 
+-- Terminals that lose the images in rows a scroll region moves, by
+-- TERM_PROGRAM, with the first version (TERM_PROGRAM_VERSION) that keeps
+-- them. iTerm2 drops an image once its cells move out of the rows above
+-- where it was drawn, and shows them blank or brown (fixed on its master in
+-- November 2026, after 3.6.11).
+T.loses_moved = { ['iTerm.app'] = '3.6.12' }
+
+-- rolls(): whether the terminal keeps the images a roll moves.
+function T.rolls()
+  local fixed = T.loses_moved[env.TERM_PROGRAM]
+  if not fixed then
+    return true
+  end
+  local v = vim.version.parse(env.TERM_PROGRAM_VERSION or '', { strict = false })
+  return v ~= nil and v >= vim.version.parse(fixed)
+end
+
 -- The order to try them in: TERM first, which each terminal sets; then
 -- TERM_PROGRAM, which a terminal started from another's shell may inherit.
 T.detect = { 'kitty', 'iterm' }
