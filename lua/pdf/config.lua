@@ -28,7 +28,7 @@ return {
   scroll = 0.1, -- a scroll key (CTRL-E, CTRL-Y) moves this much of the window
   half = 0.5, -- and CTRL-D, CTRL-U this much
   wheel = 0.05, -- and a wheel tick this much
-  zoom = 1.25, -- a zoom in or out multiplies by this
+  zoom = 1.1, -- a zoom in or out multiplies by this
   comments_width = 40, -- the comments list's window, in columns
   editor_height = 8, -- at most this many lines for a comment edited below the PDF (no room beside it)
   notes_width = 40, -- columns each side of the page for its comments; 0: none
