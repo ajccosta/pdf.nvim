@@ -8,8 +8,9 @@
 # render: {"file", "page" (0-based), "width", "height" (in pixels), "out"},
 # then either
 #   {"zoom", "x", "y"}: what a window that size shows. zoom 1 fits the whole
-#     page in it, "width" fits its width; at more, it shows the page from
-#     (x, y), in points from its top left corner;
+#     page in it ("base" pixels wide of it, when given), "width" fits its
+#     width; at more, it shows the page from (x, y), in points from its top
+#     left corner;
 #   {"scale", "px", "py"}: the part drawn at scale (pixels per point) from
 #     (px, py), in pixels.
 # With "continuous": true, the document's pages are stacked, "gap" pixels
@@ -733,7 +734,7 @@ def render(r):
         scale = float(r["scale"])
         zoom = scale / min(width / pw, height / ph)
     else:
-        fit = min(width / pw, height / ph)
+        fit = min(int(r.get("base", width)) / pw, height / ph)
         zoom = max(1, width / pw / fit) if r["zoom"] == "width" else float(r["zoom"])
         scale = fit * zoom
     links = r.get("links")

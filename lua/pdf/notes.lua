@@ -3,22 +3,41 @@ local config = require('pdf.config')
 local util = require('pdf.util')
 local N = {}
 
+-- shown(st, cols): whether the comments' text goes beside the page in a
+-- window cols wide: not when hidden (`m`), the PDF has none or the window is
+-- narrow. share(): the columns they take from the page for each of theirs (both
+-- sides when it sits right or left of the middle).
+local function shown(st, cols)
+  local w = config.notes_width
+  return st.margin ~= false and st.commented and w > 0 and cols - 2 * w >= 20
+end
+local function share()
+  return math.min(2, 1 / (1 - util.fraction(config.position[1])))
+end
+
+-- base(st, cols): the columns a zoom of 1 fits the page in: those the
+-- comments leave at notes_width, whether or not they take that, so each
+-- zoom step grows the page by the same factor, also as they give way.
+function N.base(st, cols)
+  return shown(st, cols) and cols - math.floor(config.notes_width * share()) or cols
+end
+
 -- margin(st, cols, rows, cpx, rpx): how many of a window's cols go to the
--- comments' text on each side of the page: none when hidden (`m`), the PDF
--- has none or the window is narrow; and zoomed in, only what the page leaves
--- (none under notes_min_width), so they never cover it. Fitting the width,
--- only what leaves the page taller than the window, so it scrolls by rows.
--- Where the page leaves more room beside it, they take that too, up to
--- notes_max_width, all but notes_gutter columns for their lines.
+-- comments' text on each side of the page: none unless shown; and zoomed in,
+-- only what the page leaves (none under notes_min_width), so they never
+-- cover it. Fitting the width, only what leaves the page taller than the
+-- window, so it scrolls by rows. Where the page leaves more room beside it,
+-- they take that too, up to notes_max_width, all but notes_gutter columns
+-- for their lines.
 function N.margin(st, cols, rows, cpx, rpx)
   local w = config.notes_width
-  if st.margin == false or not st.commented or w <= 0 or cols - 2 * w < 20 then
+  if not shown(st, cols) then
     return 0
   end
   if not st.pw then
     return w
   end
-  local k = math.min(2, 1 / (1 - util.fraction(config.position[1])))
+  local k, base = share(), N.base(st, cols)
   -- room(n): the page's columns when the comments get n
   local function room(n)
     return cols - math.floor(n * k)
@@ -26,9 +45,9 @@ function N.margin(st, cols, rows, cpx, rpx)
   -- fits(r): whether the page fits r columns of room; page(r): its columns
   local fits, page
   if type(st.zoom) == 'number' then
-    -- its width at its zoom within the room
-    page = function(r)
-      return st.pw * math.min(r * cpx / st.pw, rows * rpx / st.ph) * st.zoom / cpx
+    -- its width at its zoom, the room it has no matter (see base)
+    page = function()
+      return st.pw * math.min(base * cpx / st.pw, rows * rpx / st.ph) * st.zoom / cpx
     end
     fits = function(r)
       return page(r) <= r + 0.01

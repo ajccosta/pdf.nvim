@@ -161,9 +161,9 @@ end
 
 -- layout(win, st): where st's page goes in win, or nil without room:
 -- { info (getwininfo's), all (the text's columns), cols, rows (the page's
--- most), cpx, rpx (a cell's pixels), across (config.position's), margin (the
--- comments' columns), links, stack (as render takes them), png (the image's
--- file) }.
+-- most), base (the columns a zoom of 1 fits it in, see notes.base), cpx,
+-- rpx (a cell's pixels), across (config.position's), margin (the comments'
+-- columns), links, stack (as render takes them), png (the image's file) }.
 local function layout(win, st)
   local info = vim.fn.getwininfo(win)[1]
   -- the last screen row scrolls the terminal
@@ -189,6 +189,7 @@ local function layout(win, st)
   vim.fn.mkdir(renderer.cache, 'p')
   return {
     info = info, all = all, cols = cols, rows = rows, cpx = cpx, rpx = rpx, across = across, margin = margin,
+    base = math.min(cols, notes.base(st, all)),
     links = margin > 0 and {
       cols = margin, sides = sides, lines = config.notes_lines > 0 and config.notes_lines or nil, row = rpx,
     } or nil,
@@ -239,7 +240,7 @@ local function draw(win, clear)
   local select, look = V.selected(st), V.look(st)
   renderer.request(vim.tbl_extend('force', {
     id = win, file = st.file, page = st.page, zoom = st.zoom, x = st.x, y = st.y, out = lay.png,
-    width = math.floor(lay.cols * lay.cpx), height = lay.rows * lay.rpx,
+    width = math.floor(lay.cols * lay.cpx), height = lay.rows * lay.rpx, base = math.floor(lay.base * lay.cpx),
     select = select, cursor = st.cursor, flash = st.flash, look = look, links = lay.links,
   }, lay.stack), function(r)
     if r.error then

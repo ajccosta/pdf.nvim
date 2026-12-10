@@ -283,7 +283,7 @@ the PDF or in a build directory beside it (`synctex.dirs`):
     scroll = 0.1,         -- CTRL-E and CTRL-Y move a tenth of the window
     half = 0.5,           -- CTRL-D and CTRL-U half of it
     wheel = 0.05,         -- a wheel tick a twentieth (at least a row)
-    zoom = 1.25,          -- each zoom step
+    zoom = 1.1,           -- each zoom step
     comments_width = 40,  -- the comments list's window
     editor_height = 8,    -- at most this many lines for a comment's buffer
     store = vim.fn.stdpath('data') .. '/pdf.nvim/comments',  -- each PDF's
