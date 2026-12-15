@@ -84,14 +84,21 @@ import json
 import os
 import re
 import select
+import shutil
 import struct
+import subprocess
 import sys
+import tempfile
 import time
 import unicodedata
 import uuid
 import zlib
 
 import fitz
+
+# MuPDF's messages (a GIF's unknown extensions) dropped: stdout is the
+# replies', stderr shows as an error; a real error raises anyway
+fitz.set_messages(path=os.devnull)
 
 docs = {}  # by file: (mtime, document)
 readables = {}  # by file: (mtime, document), to read text from (readable())
@@ -109,14 +116,36 @@ STORE = os.environ.get("PDFNVIM_STORE")  # where each PDF's comments are kept to
 SETTLE = 1  # seconds a PDF stays unchanged before its comments are put back
 DRIFT = 5  # pages from where it was that a highlight's words are looked for
 checked = {}  # by file: the mtime it was last checked against its kept comments
+pictures = set()  # the files that are images, not PDFs: shown, never written
+
+
+def open_document(file):
+    """file as a PDF: an image (a photo) made a one-page PDF in memory, as
+    its EXIF orientation turns it, so all else goes as for a PDF; one MuPDF
+    cannot read (HEIC) converted by macOS's sips first."""
+    try:
+        doc = fitz.open(file)
+    except Exception:
+        if not shutil.which("sips"):
+            raise
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "image.jpg")
+            subprocess.run(["sips", "-s", "format", "jpeg", file, "--out", out], check=True, capture_output=True)
+            pictures.add(file)
+            return fitz.open(stream=fitz.open(out).convert_to_pdf(), filetype="pdf")
+    if doc.is_pdf:
+        pictures.discard(file)
+        return doc
+    pictures.add(file)
+    return fitz.open(stream=doc.convert_to_pdf(), filetype="pdf")
 
 
 def document(file):
     mtime = os.stat(file).st_mtime
     if file not in docs or docs[file][0] != mtime:
-        docs[file] = (mtime, fitz.open(file))
+        docs[file] = (mtime, open_document(file))
     # not while it may still be being written (a build)
-    if STORE and checked.get(file) != mtime and time.time() - mtime > SETTLE:
+    if STORE and file not in pictures and checked.get(file) != mtime and time.time() - mtime > SETTLE:
         checked[file] = mtime
         put_back(file, *docs[file])
     return docs[file]
@@ -254,7 +283,7 @@ def readable(file, mtime):
     it had (LaTeX's Libertine: "fi" read as "!"). Only read, never saved."""
 
     def make():
-        doc = fitz.open(file)
+        doc = open_document(file)
         for x in range(1, doc.xref_length()):
             if doc.xref_get_key(x, "Type")[1] != "/Font" or doc.xref_get_key(x, "ToUnicode")[0] != "xref":
                 continue
@@ -1176,6 +1205,8 @@ def save(file, doc):
 def apply(r):
     file = r["file"]
     _, doc = document(file)
+    if file in pictures:
+        raise ValueError("comments go in PDFs only, not in an image")
     before = read(file)
     try:
         added = change(doc, r["changes"])

@@ -32,7 +32,7 @@ local keys = require('pdf.keys')
 -- open(buf): what replaces reading a .pdf into buf.
 function M.open(buf)
   local file = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buf), ':p')
-  local st = { file = file, page = 0, zoom = config.view, x = 0, y = 0 }
+  local st = { file = file, page = 0, zoom = require('pdf.files').view(file), x = 0, y = 0 }
   local v = state.kept_view(file)
   for _, k in ipairs(state.kept) do
     if v[k] ~= nil then
@@ -123,6 +123,7 @@ function M.setup(opts)
     config[k] = v
   end
   state.apply_saved()
+  require('pdf.files').claim()
 end
 
 state.apply_saved()

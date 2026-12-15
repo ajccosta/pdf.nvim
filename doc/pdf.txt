@@ -5,6 +5,10 @@ terminal. Needs Neovim 0.12+, a terminal that shows images (iTerm2, Ghostty,
 Kitty, WezTerm, Rio, or VS Code's with `terminal.integrated.enableImages`; see
 TERMINALS.md) and a `python3` with PyMuPDF (`pip install pymupdf`).
 
+Images open the same way (`nvim photo.jpg`), as a page of their own, turned
+as the camera says: PNG, JPEG, GIF, BMP, TIFF, JPEG 2000, PSD and the others
+in `images`, and HEIC through macOS's `sips`. They take no comments.
+
 1. Keys                                                       |pdf.nvim-keys|
 2. Comments                                               |pdf.nvim-comments|
 3. Commands                                               |pdf.nvim-commands|
@@ -265,7 +269,9 @@ the PDF or in a build directory beside it (`synctex.dirs`):
                           -- scrolling too: the page never changes how
                           -- sharp it is
     view = 'width',       -- open fitting the page's width; 1: the whole page
+    image_view = 1,       -- an image opens whole
     split_empty = true,   -- a split of a PDF's window starts empty
+    images = { 'png', 'jpg', ... },  -- open too, a page each; {}: none
     smooth = true,        -- scroll by moving the page whole rows, drawing
                           -- only the rows that come in (beside another
                           -- window too, which is drawn again; not in

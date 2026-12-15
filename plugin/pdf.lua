@@ -1,11 +1,5 @@
 local group = vim.api.nvim_create_augroup('pdf.nvim', {})
-vim.api.nvim_create_autocmd('BufReadCmd', {
-  group = group,
-  pattern = '*.pdf',
-  callback = function(ev)
-    require('pdf').open(ev.buf)
-  end,
-})
+require('pdf.files').claim()
 -- another file in a window that had a PDF: the window's own options back; a
 -- window split from a PDF's keeps what the PDF's had to give back
 vim.api.nvim_create_autocmd('BufWinEnter', {

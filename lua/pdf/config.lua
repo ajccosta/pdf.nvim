@@ -21,6 +21,11 @@ return {
   continuous = true,
   gap = 1,
   view = 'width', -- a PDF opens fitting its width; 1 fits the whole page
+  image_view = 1, -- an image opens whole, as a photo is often taller than wide
+  -- besides PDFs, files of these extensions open too, each a page of its own:
+  -- images (photos), turned as their EXIF says; HEIC through macOS's sips.
+  -- They are shown only: comments go in PDFs
+  images = { 'png', 'jpg', 'jpeg', 'gif', 'bmp', 'tif', 'tiff', 'jp2', 'jpx', 'psd', 'pnm', 'jxr', 'heic', 'heif' },
   split_empty = true, -- a split of a PDF's window (CTRL-W v) starts empty
   -- where the page sits when it is smaller than the window: across (left,
   -- center, right) and down (top, center, bottom), or a fraction from 0 to 1

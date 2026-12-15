@@ -5,7 +5,7 @@ in the window, sharp and smooth to scroll, and you move around them with the
 Vim keys you already know. Highlight text and write comments beside the page;
 they are saved in the PDF itself, so Preview, Acrobat or a browser show them
 too, and kept in a file of their own as well, so a PDF built again by LaTeX
-gets them back.
+gets them back. Photos and other images open the same way (`nvim photo.jpg`).
 
 ![pdf.nvim showing a page with colored highlights and their comments beside it](docs/demo.png)
 
