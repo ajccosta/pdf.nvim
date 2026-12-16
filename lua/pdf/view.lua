@@ -514,11 +514,13 @@ function V.scroll(dx, dy, step, share)
 end
 
 -- zoom(by): zoom by a factor, keeping the middle of the window where it is;
--- by nil fits the whole page.
+-- by nil fits the whole page. Out past that the page shrinks on, down to
+-- MIN_ZOOM of it.
+local MIN_ZOOM = 0.05
 function V.zoom(by)
   V.update(function(st)
     local cur = tonumber(st.zoom) or 1
-    local z = by and math.max(1, cur * by) or 1
+    local z = by and math.max(MIN_ZOOM, cur * by) or 1
     local r = cur / z
     st.x = st.x + (st.vw or 0) * (1 - r) / 2
     st.y = st.y + (st.vh or 0) * (1 - r) / 2
